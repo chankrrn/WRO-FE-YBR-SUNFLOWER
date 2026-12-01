@@ -22,7 +22,7 @@
 
 YBR-SUNFLOWER is developing a self-driving robotic car for the **World Robot Olympiad (WRO) 2026 Future Engineers** category. The robot is designed to navigate an unfamiliar track autonomously, interpret its surroundings, steer around traffic signs, and perform the required maneuvers using onboard computation and sensors. Our engineering work brings together mechanical design, electrical integration, perception, planning, control, and practical testing.
 
-This repository shares the robot's design, source code, calculations, simulations, engineering decisions, and available verification evidence. The technical material is organized into **five engineering records** and one record about the surprise rule in [`engineering_journal/`](engineering_journal/).
+This repository shares the robot's design, source code, calculations, simulations, engineering decisions, and available verification evidence. The technical material is organized into **five engineering records** and one record about the extra task in [`engineering_journal/`](engineering_journal/).
 
 | Project detail | Overview |
 |:---|:---|
@@ -47,7 +47,7 @@ The six linked journals cover the project from overall system architecture to fa
 | **[2 Power and Sensor Architecture](engineering_journal/2-elec.md)** | Power distribution, schematics, wiring, component selection, electronic interfaces, sensor considerations, electrical measurements, and MATLAB modeling. |
 | **[3 Software Architecture and Obstacle Strategy](engineering_journal/3-software.md)** | Onboard Python architecture, perception, localization, motion planning, obstacle handling, control, parking, and simulation/testing interfaces. |
 | **[4 Build and Reproduction Guide](engineering_journal/4-build.md)** | Bill of materials, printed parts, physical assembly, electrical checks, software setup, configuration, startup procedures, and verification checklists. |
-| **[5 Surprise Rule companion](engineering_journal/5-surprise_rule.md)** | Analysis of the altered sign-height scenario, including sign classification, passing-side selection, software adaptations, and supporting tests. |
+| **[5 Extra Task companion](engineering_journal/5-extra_task.md)** | Analysis of the altered sign-height scenario, including sign classification, passing-side selection, software adaptations, and supporting tests. |
 
 For direct access to implementation and assets, see [Raspberry Pi source](src/Raspberrypi/), [3D-printable CAD models](models/CAD/), [schematics](schemes/), and the [MATLAB source scripts](engineering_journal/matlab/figures/).
 
@@ -95,6 +95,22 @@ Our robot combines a Raspberry Pi computer, range and vision sensors, a geared d
 | `classes/motor_manager.py` | DFR0592 (I²C 0x11) → CHP-20GP-180 motor; DFR0604 (I²C 0x10) → S0017M servo | Drive and steering output |
 | `classes/start_button.py` | DFR0785-R on GPIO16 | Waits for the start press |
 | `tasks/qualification, tasks/final, lidar_park/` | all of the above | The Open round, the Obstacle round, and parking |
+
+Run everything on the Raspberry Pi, from the Python project folder:
+
+```bash
+cd src/Raspberrypi
+uv sync          # first time only: installs the exact versions in uv.lock
+```
+
+| Round | Command |
+|---|---|
+| Open Challenge | `uv run python main.py qualification` |
+| Obstacle Challenge | `uv run python main.py final` |
+
+The robot initializes its sensors and then waits for the start button before it moves.
+
+For testing only (not for competition runs): add `--debug` for the live visualization, or use `--dry-run` to check the task without touching hardware.
 
 ### Standard Views
 
