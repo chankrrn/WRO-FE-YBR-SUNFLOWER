@@ -16,9 +16,11 @@
 
 [← SURPRISE RULE: Sign Interpretation and Obstacle Strategy](../5-surprise_rule.md)
 
-This directory contains the documentation, source programs, and published visualizations for **eight standalone MATLAB electrical models**. The `.m` scripts are stored in [`figures/`](figures/), and the published PNGs are stored in [`visualization/`](visualization/). This guide explains their engineering purpose, equations, input assumptions, execution steps, outputs, and connection to the engineering journal.
+This directory contains the documentation, source programs, and published visualizations for **ten standalone MATLAB models**: eight electrical models (01–08) and two robot-performance models (09–10). The `.m` scripts are stored in [`figures/`](figures/), and the published PNGs are stored in [`visualization/`](visualization/). This guide explains their engineering purpose, equations, input assumptions, execution steps, outputs, and connection to the engineering journal.
 
 **Main finding:** the battery's **15.2 V nominal label** is only **0.20 V above the DFR1208 converter's published 15 V minimum input**. The models examine how load, discharge, and wiring resistance could affect the electrical system. They identify questions for hardware verification; they do not establish measured endurance or successful operation under every load.
+
+**Robot-performance models:** Model 09 checks the drive-speed constant used by the robot's navigation filter against a tape measurement (predicted 267–306 mm/s, measured 289 mm/s). Model 10 chose the Open Challenge racing-line margin now running on the robot (`wall_margin_mm` 320 → 260), so the robot keeps a safe gap in 600 mm corridors.
 
 ## Contents
 
@@ -34,6 +36,8 @@ This directory contains the documentation, source programs, and published visual
 - [10. Model 06 — State of charge and current over time](#10-model-06--state-of-charge-and-current-over-time)
 - [11. Model 07 — 12 V converter input headroom](#11-model-07--12-v-converter-input-headroom)
 - [12. Model 08 — 5 V wiring and load-step sensitivity](#12-model-08--5-v-wiring-and-load-step-sensitivity)
+- [12A. Model 09 — Drive speed vs. tape measurement](#12a-model-09--drive-speed-vs-tape-measurement)
+- [12B. Model 10 — Racing-line clearance in narrow corridors](#12b-model-10--racing-line-clearance-in-narrow-corridors)
 - [13. Verification, engineering decisions, and deployment](#13-verification-engineering-decisions-and-deployment)
 - [14. Output files and execution conventions](#14-output-files-and-execution-conventions)
 - [15. Lessons, MathWorks feedback, and AI disclosure](#15-lessons-mathworks-feedback-and-ai-disclosure)
@@ -56,7 +60,7 @@ Actual wiring, sensor interfaces, and mounting considerations are documented in 
 
 We use **base MATLAB** for component power arithmetic, voltage-range comparisons, `interp1(...,'pchip')` interpolation, time-stepped battery simulation, scenario comparison, and annotated figure export with `exportgraphics`. These functions make assumptions visible and allow the same equations to be evaluated across several cases. The models remain deliberately simple because measured battery characteristics, converter efficiency maps, and dynamic load traces are not supplied as model inputs.
 
-**Execution and deployment:** these are offline engineering studies. They do not communicate with the robot or deploy control code. No Simulink `.slx` model, Simscape circuit, or generated embedded code is included in this collection.
+**Execution and deployment:** these are offline engineering studies. They do not communicate with the robot or deploy control code. Results reach the robot as configuration values and operating rules: Model 10 set `wall_margin_mm = 260` in `tasks/qualification/config.toml`, and Model 09 confirms `mm_per_s_at_full = 482` (Section 13). No Simulink `.slx` model, Simscape circuit, or generated embedded code is included in this collection.
 
 ## 2. Model and figure index
 
@@ -65,11 +69,11 @@ The repository paths below are relative to the repository root unless a starting
 | Resource | Repository location | Role |
 |---|---|---|
 | This guide | [engineering_journal/matlab/README.md](README.md) | Equations, interpretation, and execution instructions |
-| MATLAB source programs | [`engineering_journal/matlab/figures/`](figures/) | Eight standalone `.m` scripts |
+| MATLAB source programs | [`engineering_journal/matlab/figures/`](figures/) | Ten standalone .m scripts |
 | Published visualizations | [`engineering_journal/matlab/visualization/`](visualization/) | Reviewed PNGs displayed in the documentation |
 | Electrical journal | [`engineering_journal/2-elec.md`](../2-elec.md) | Robot architecture, component evidence, and engineering interpretation |
 
-All eight published PNGs are in [`visualization/`](visualization/). Each script writes its figure directly into this folder and creates the folder automatically if it does not exist. The links below open the published images stored in the repository. Running a script updates the local copy; committing and pushing the PNG publishes that update on GitHub.
+All ten published PNGs are in [`visualization/`](visualization/). Each script writes its figure directly into this folder and creates the folder automatically if it does not exist. The links below open the published images stored in the repository. Running a script updates the local copy; committing and pushing the PNG publishes that update on GitHub.
 
 | Model | Source script | Published PNG | Evidence and purpose |
 |:---:|---|---|---|
@@ -81,8 +85,10 @@ All eight published PNGs are in [`visualization/`](visualization/). Each script 
 | 06 | [figure06_soc_and_current.m](figures/figure06_soc_and_current.m) | [06_soc_and_current.png](visualization/06_soc_and_current.png) | The same battery simulation viewed as SOC and current |
 | 07 | [figure07_12v_input_headroom.m](figures/figure07_12v_input_headroom.m) | [07_12v_input_headroom.png](visualization/07_12v_input_headroom.png) | Simulated margin above the DFR1208 minimum input |
 | 08 | [figure08_5v_wiring_sensitivity.m](figures/figure08_5v_wiring_sensitivity.m) | [08_transient_timeline.png](visualization/08_transient_timeline.png) | Quasi-static resistive sensitivity to hypothetical load steps |
+| 09 | [figure09_drive_speed_validation.m](figures/figure09_drive_speed_validation.m) | [09_drive_speed_validation.png](visualization/09_drive_speed_validation.png) | Motor-datasheet speed model **validated against a tape measurement**; checks the robot's speed constant |
+| 10 | [figure10_corridor_clearance.m](figures/figure10_corridor_clearance.m) | [10_corridor_clearance.png](visualization/10_corridor_clearance.png) | Racing-line geometry vs. corridor width; **chose the deployed `wall_margin_mm`**; checked against the Python simulator |
 
-For a short review, read **01 → 02 → 07 → 08**. Models **03–06** explain the calculations and battery assumptions behind that story. MATLAB figure numbers **01–08** are separate from the journal's architecture and wiring drawing numbers **E-01–E-04**.
+For a short review, read **01 → 02 → 07 → 08**, then the two robot-performance models **09** and **10**. Models **03–06** explain the calculations and battery assumptions behind that story. MATLAB figure numbers **01–08** are separate from the journal's architecture and wiring drawing numbers **E-01–E-04**.
 
 ## 3. Reproducing the figures
 
@@ -112,7 +118,7 @@ run(fullfile('engineering_journal', 'matlab', 'figures', ...
 
 For Model 01, the outputs are `visualization/01_assumed_load_budget.png` and `visualization/01_simulation_inputs.mat`, relative to this guide's directory. Both files are generated locally by the script. Opening the GitHub page does not execute MATLAB or publish local outputs automatically.
 
-### 3.3 Run all eight and publish the figures
+### 3.3 Run all ten and publish the figures
 
 Set MATLAB's Current Folder to [`engineering_journal/matlab/figures/`](figures/) and run these saved scripts:
 
@@ -125,6 +131,8 @@ run('figure05_battery_voltage_time.m')
 run('figure06_soc_and_current.m')
 run('figure07_12v_input_headroom.m')
 run('figure08_5v_wiring_sensitivity.m')
+run('figure09_drive_speed_validation.m')
+run('figure10_corridor_clearance.m')
 ```
 
 Run one command at a time to inspect each open figure and numerical summary. Each script clears workspace variables and closes figures when it starts; its previously exported files remain on disk. Explicit calls avoid a caller-workspace loop whose variables could be cleared by a script.
@@ -141,12 +149,14 @@ Each successful run exports one white-background PNG at **240 DPI** and a model-
 | 06 | [06_soc_and_current.png](visualization/06_soc_and_current.png) | `06_simulation_inputs.mat` |
 | 07 | [07_12v_input_headroom.png](visualization/07_12v_input_headroom.png) | `07_simulation_inputs.mat` |
 | 08 | [08_transient_timeline.png](visualization/08_transient_timeline.png) | `08_simulation_inputs.mat` |
+| 09 | [09_drive_speed_validation.png](visualization/09_drive_speed_validation.png) | `09_simulation_inputs.mat` |
+| 10 | [10_corridor_clearance.png](visualization/10_corridor_clearance.png) | `10_simulation_inputs.mat` |
 
 The `.mat` files are generated local artifacts, so this guide lists their filenames without linking to files that may not be committed. They contain model inputs and calculated arrays, not recorded robot telemetry. They can be retained or committed when needed for a reproducible analysis; the scripts do not require them as inputs.
 
 Each model has its own output filenames, so different models do not overwrite one another's input files. Re-running the same model replaces that model's PNG and `.mat` file. Keep a separate copy or a Git revision when comparing parameter variants.
 
-After reviewing the eight PNGs, commit and push them to publish the updates. Their filenames match the existing image links in this guide and the electrical journal.
+After reviewing the ten PNGs, commit and push them to publish the updates. Their filenames match the existing image links in this guide and the electrical journal.
 
 ### 3.4 Record and publish a reproducible run
 
@@ -166,7 +176,7 @@ For changed results, update the source script, published PNG, this guide's relev
 | **Calculated / simulated result** | An output produced from those inputs and equations |
 | **Team-reported measurement** | The journal's separate multimeter observations: 5.1 V and 12.1 V at the converter outputs |
 
-The eight plots are calculations, specification comparisons, or synthetic simulations. None is a measured battery-discharge or oscilloscope trace.
+Plots 01–08 are calculations, specification comparisons, or synthetic simulations. Plot 09 is compared with a tape measurement, and plot 10 with our Python driving simulator. None is a measured battery-discharge or oscilloscope trace.
 
 ### 4.2 Shared electrical inputs
 
@@ -566,6 +576,86 @@ Despite the filename `08_transient_timeline.png`, this is a **quasi-static resis
 
 **Journal integration:** use the resistance table and the distinction between converter-output and Pi-input voltage in **Sections 7.2 and 8.4**. Compare a physical test at the Pi input with the modeled node, recording simultaneous load and wiring conditions.
 
+## 12A. Model 09 — Drive speed vs. tape measurement
+
+**Script:** [figure09_drive_speed_validation.m](figures/figure09_drive_speed_validation.m) · **Figure:** [09_drive_speed_validation.png](visualization/09_drive_speed_validation.png)
+
+![Figure 09](visualization/09_drive_speed_validation.png)
+
+**Question.** Can the motor's datasheet, our gearing and our tyre size predict how fast the robot really drives? Is the speed constant in the robot's navigation software consistent with that?
+
+### Equations and inputs
+
+The speed command `u` (0–255) is mapped linearly to PWM duty `D = u / 255` by `MotorManager`. The robot speed is
+
+```latex
+v(u) = \frac{u}{255}\, n_{\mathrm{out}}\, \frac{18}{28}\, \frac{\pi d_w}{60}
+```
+
+with `n_out` between the gearbox **rated** speed (680 rpm) and **no-load** speed (780 rpm), and tyre diameter `d_w = 49.5 mm`. This gives a model **band**, not a single line, because the real load sits between those two operating points.
+
+| Input | Value | Source |
+|---|---|---|
+| Gearbox output speed | 680 rpm rated, 780 rpm no-load | CHP-20GP-180 supplier data |
+| External gearing | 18:28 (V2.4), 16:28 (V1.3) | 1-mech Section 5 |
+| Tyre diameter | 49.5 mm | 1-mech Section 3.2 |
+| Measurement, V2.4 | 870 mm in 3.01 s at command 60 | Tape test, 1-mech Section 14.1 |
+| Measurement, V1.3 | 700 mm in 3.00 s at command 60 | Tape test, 1-mech Section 14.1 |
+| Robot software constant | `mm_per_s_at_full = 482` | `tasks/*/config.toml` |
+
+### Result
+
+| Quantity | Value |
+|---|---|
+| Model band at command 60 | 267–306 mm/s |
+| Measured (V2.4) | **289 mm/s — inside the band** (about 1 % below the band centre) |
+| Gain from gearing alone (16:28 → 18:28) | +12.5 % |
+| Measured gain V1.3 → V2.4 | +24 % (the tyres and the replacement DFR0592 add the rest) |
+
+**Engineering use.** The robot's localisation filter predicts motion between LiDAR scans with `mm/s = command / 100 × 482`. The model shows this constant is physically reasonable: it lies between the rated and no-load motor speeds. If the gearing or tyres change, the model tells us how much the constant should move before we re-measure.
+
+**Limits.** Tyre slip, battery droop and motor friction at low duty are not modelled. V1.3 used earlier tyres, so its point is shown for comparison only.
+
+## 12B. Model 10 — Racing-line clearance in narrow corridors
+
+**Script:** [figure10_corridor_clearance.m](figures/figure10_corridor_clearance.m) · **Figure:** [10_corridor_clearance.png](visualization/10_corridor_clearance.png)
+
+![Figure 10](visualization/10_corridor_clearance.png)
+
+**Question.** At the International Final each Open Challenge corridor can be 1000 mm or 600 mm wide (±100 mm). Our racing line is a rounded square, `wall_margin_mm` from the outer wall, with 700 mm corner arcs. Which margin keeps the robot clear of **both** walls?
+
+### Geometry
+
+The script copies the geometry of the robot's Python [`racing_line.py`](../../src/Raspberrypi/classes/racing_line.py):
+
+- straights at `h = 1500 − wall_margin_mm` from the field centre
+- corner arcs of radius `r = 700 mm`, centred at `(h − r, h − r)`
+- inner block half-size `a = 1500 − corridor width`
+
+For each candidate margin, the script samples the line and computes the smallest distance to the inner block and to the outer wall. It then subtracts the robot's half-width (70 mm).
+
+The tight spot is the **corner**: the arc cuts inward toward the block's corner. Moving the line **outward** (a smaller wall margin) moves the arc's centre away from the block and opens the gap.
+
+### Result
+
+| Wall margin | Inner-wall gap, 600 mm corridors (MATLAB) | Python simulator, 600 mm corridors | Outer-wall gap |
+|---|---|---|---|
+| 320 mm (old) | 36 mm | 1–14 mm | 250 mm |
+| **260 mm (new)** | **121 mm** | **83–97 mm** | **190 mm** |
+
+The Python simulator includes steering lag, tracking error and the body's yaw overhang. It is consistently about 25–40 mm worse than this ideal model. We therefore require a **50 mm design gap** in MATLAB.
+
+| Corridor width | Wall margins that keep ≥ 50 mm on both sides (r = 700 mm) |
+|---|---|
+| 1000 mm | 180–420 mm (whole scanned range) |
+| 700 mm | up to 410 mm |
+| 600 mm | **up to 310 mm** (old 320 mm fails) |
+| 500 mm | up to 210 mm only |
+
+**Decision and deployment.** We chose **260 mm**: well inside the 600 mm window, with 190 mm left to the outer wall. On the normal field the Python simulator still finishes cleanly, about 0.5 s slower per lap. The value is deployed in [`tasks/qualification/config.toml`](../../src/Raspberrypi/tasks/qualification/config.toml) (`wall_margin_mm = 260.0`).
+
+**Limits.** The model gives all four corridors the same width (the worst case). The 500 mm case also needs a better map in the robot's localisation, which this geometry model does not cover. The next check is on our practice mat, with two corridors set to 600 mm.
+
 ## 13. Verification, engineering decisions, and deployment
 
 ### 13.1 Numerical consistency and measurement context
@@ -582,14 +672,17 @@ The journal reports **5.1 V at the DFR1202 output** and **12.1 V at the DFR1208 
 | Nominal battery voltage is close to the 12 V converter minimum | +0.20 V nominal input margin | Check converter input under representative load and discharge; evaluate the architecture if the required margin is not maintained | No completed mitigation or verified full operating envelope is established here |
 | Capacity does not guarantee usable regulated operation | Synthetic voltage reaches 15 V before the simulation's charge/endpoint termination | Evaluate voltage compatibility as well as charge remaining | OCV, resistance, and crossing times remain uncalibrated |
 | Converter voltage differs from load-side voltage | Higher assumed resistance reduces modeled Pi voltage | Evaluate the installed supply path at the load and under concurrent demand | No measured resistance or dynamic Pi-input trace is supplied to Model 08 |
+| Is the robot's speed constant right? (Model 09) | Model band 267–306 mm/s; tape measurement 289 mm/s | `mm_per_s_at_full = 482` confirmed in both round configs | One tape run at one command; slip not modelled |
+| Narrow Open Challenge corridors (Model 10) | 320 mm margin leaves 36 mm (model) / 1–14 mm (simulator); 260 mm leaves 121 / 83–97 mm | **`wall_margin_mm` changed 320 → 260** on the robot | Equal-width worst case; field test with 600 mm corridors pending |
+| Small 12 V input headroom (Model 07) | +0.20 V at nominal battery voltage | Team rule: start each round with ≥ 16.0 V on the voltmeter | Battery curve is illustrative, not a measured discharge |
 
-The present documented outcome is **identification and explanation of electrical risks**. Hardware changes, lap results, and measured reliability improvements are supported by dated tests and the corresponding configuration; the calculations alone do not establish those outcomes.
+The documented outcomes are **identification of electrical risks (Models 01–08)**, **a validated speed constant (Model 09)** and **a deployed racing-line setting (Model 10)**. Hardware changes, lap results, and measured reliability improvements are supported by dated tests and the corresponding configuration; the calculations alone do not establish those outcomes.
 
 ### 13.3 Verification procedure
 
 The following procedure defines reproducibility and physical-validation checks. It describes the test method; it does not certify a hardware result:
 
-1. **MATLAB reproduction:** run all eight scripts on a recorded release/platform, retain the exact input parameters, compare the values above, and inspect exported labels and annotations.
+1. **MATLAB reproduction:** run all ten scripts on a recorded release/platform, retain the exact input parameters, compare the values above, and inspect exported labels and annotations.
 2. **Cross-model consistency:** compare Models 01/03 at 15.2 V and Models 05/06/07 using identical inputs. Check that Model 07's headroom equals Model 05's terminal voltage minus 15 V.
 3. **Battery-model refinement:** obtain appropriately controlled OCV/capacity/resistance evidence before replacing illustrative inputs. Do not operate the real pack down to a plotted demonstration endpoint merely to reproduce the simulation.
 4. **Loaded power checks:** record battery/converter-input voltages, converter-output voltages, and relevant load currents under stated robot conditions. Compare equivalent measurement nodes with model nodes.
@@ -597,16 +690,16 @@ The following procedure defines reproducibility and physical-validation checks. 
 
 Integrate each result using **problem → alternatives → actual change → test conditions → result → decision**. Include the date, Git SHA, model parameters, hardware configuration, instrumentation, and links to the plot, log, or video. The [electrical verification reference](../2-elec.md#182-verification-and-calibration-reference) provides the wider context.
 
-MATLAB remains an **offline analysis tool** in this work. The onboard Python implementation is linked separately; no MATLAB deployment or model-generated controller is claimed.
+MATLAB remains an **offline analysis tool** in this work. The onboard Python implementation is linked separately; no model-generated controller is claimed. Model results are deployed as configuration values and operating rules (Section 13.2).
 
 ## 14. Output files and execution conventions
 
 | Convention | Behavior |
 |---|---|
-| Source location | All eight saved `.m` scripts are in [`figures/`](figures/). |
+| Source location | All ten saved `.m` scripts are in [`figures/`](figures/). |
 | Output location | The scripts create or reuse the sibling [`visualization/`](visualization/) directory automatically. |
-| Figure numbering | Model metadata uses `01/08` through `08/08`, matching the model index. |
-| PNG names | The eight published filenames are retained, preserving journal image links. |
+| Figure numbering | Models 01–08 use `01/08` – `08/08`; the robot-performance models use `09/10` and `10/10`. |
+| PNG names | The ten published filenames are retained, preserving journal image links. |
 | Saved inputs | Each model writes its own numbered `.mat` file, containing its input structure and selected calculated arrays. |
 | Re-running a model | That model's existing PNG and `.mat` files are replaced; other models' output files are retained. |
 | Workspace handling | Each complete script clears variables, closes open figures and clears the Command Window; exported files remain on disk. |
@@ -627,6 +720,8 @@ The most useful result is the distinction between a component's nominal operatin
 
 The supply-path model also separates voltage produced at a regulator from voltage delivered to the computing load. Across the collection, explicit assumptions help identify the next measurements needed. Repeated source values require care: consistent equations and figures are easier to review when each published result can be traced to its exact inputs.
 
+The two robot-performance models taught us the most. Model 10 found a problem we could not see on our normal practice mat: the narrow-corridor case only appears when the inner walls are moved, and MATLAB showed it in seconds. It also gave us a safe range, not just one number. Model 09 showed that a short physics model plus one tape measurement is enough to check a constant our localisation depends on. Copying the exact geometry from our Python code into MATLAB was essential: when the two disagree, the model is no longer about our robot.
+
 ### Potential MathWorks product enhancement
 
 For this workflow, a useful enhancement would be an optional figure-export package containing the plot, input values and units, evidence labels, source-script reference, and software version. Such a feature could reduce manual duplication when sharing engineering analyses on GitHub. This suggestion concerns traceability; it does not claim that MATLAB lacks existing facilities for saving variables, publishing scripts, or exporting figures.
@@ -641,7 +736,7 @@ Generative AI assisted with creating or refining MATLAB scripts, figures, and te
 |---|---|
 | Problem context and strategy | Section 1: robot context, power paths, software role, and reasons for using MATLAB |
 | Modeling approach | Sections 4–12: relationships, equations, input provenance, scripts, and figures |
-| Testing and verification | Section 13: numerical checks, existing measurements, deployment boundary, and validation methods |
+| Testing and verification | Sections 12A–12B: model vs. tape measurement and vs. Python simulator; Section 13: deployed decisions and remaining checks |
 | Code quality and readability | Sections 2–3 and 14: file map, reproduction steps, consistent input handling, and known source issues |
 | Report quality and product feedback | Linked explanations throughout; lessons and product suggestion in Section 15 |
 
